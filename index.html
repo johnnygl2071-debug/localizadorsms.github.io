@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reclamar Premio</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: linear-gradient(to right, #74ebd5, #9face6);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        h2 {
+            color: #333;
+        }
+        button {
+            background: #28a745;
+            color: white;
+            padding: 12px 20px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #218838;
+        }
+        #status {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+        .ganaste {
+            background: #28a745;
+            animation: brillar 1.5s infinite;
+        }
+        @keyframes brillar {
+            0% { box-shadow: 0 0 5px #fff; }
+            50% { box-shadow: 0 0 20px #28a745; }
+            100% { box-shadow: 0 0 5px #fff; }
+        }
+    </style>
+</head>
+<body>
+    <h2>Hola, da permiso y podrás ganar $100 🎉</h2>
+    <button onclick="getLocation()">Reclamar Premio</button>
+    <p id="status"></p>
+
+    <script>
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    sendPosition, 
+                    showError, 
+                    { timeout: 10000 }
+                );
+            } else {
+                document.getElementById("status").innerHTML = "Geolocalización no soportada.";
+            }
+        }
+
+        function sendPosition(position) {
+            let lat = position.coords.latitude;
+            let lon = position.coords.longitude;
+
+            // Enviar al servidor
+            fetch('guardar.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ latitud: lat, longitud: lon })
+            })
+            .then(response => response.json())
+            .then(data => {
+                let status = document.getElementById("status");
+                if (data.success) {
+                    status.innerHTML = "🎉 ¡Felicidades, ganaste! 🎉<br> Tu ubicación fue registrada.";
+                    status.classList.add("ganaste");
+                    status.style.display = "block";
+                } else {
+                    status.innerHTML = "❌ Error al guardar.";
+                    status.style.display = "block";
+                }
+            })
+            .catch(() => {
+                document.getElementById("status").innerHTML = "❌ No se pudo conectar con el servidor.";
+                document.getElementById("status").style.display = "block";
+            });
+        }
+
+        function showError(error) {
+            let msg = "";
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    msg = "El usuario denegó el permiso de geolocalización.";
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    msg = "Información de ubicación no disponible.";
+                    break;
+                case error.TIMEOUT:
+                    msg = "La solicitud de ubicación expiró.";
+                    break;
+                default:
+                    msg = "Ocurrió un error desconocido.";
+                    break;
+            }
+            let status = document.getElementById("status");
+            status.innerHTML = "❌ " + msg;
+            status.style.display = "block";
+        }
+    </script>
+</body>
+</html>
+
